@@ -15,7 +15,8 @@ input{flex:1;border:none;outline:none;font-size:16px;color:#37474f}
 function ping(m){try{window.parent.postMessage(m,"*")}catch(e){}}
 function ts(){return new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 var feed=document.getElementById("feed"),inp=document.getElementById("inp"),step=0,a={},au=null,loading=false,finalMsg="";
-var WORKER_URL="https://" + "santa-tts-proxy.alan-amir81.workers.dev";
+var WORKER_URL="https://" + ["santa-tts-proxy", "alan-amir81", "workers", "dev"].join(".");
+var SPACE_HOST="https://" + ["qwen-qwen3-tts", "hf", "space"].join(".");
 var Q=[
 ["Hello! Every holiday season I make personal phone calls and this year I can send calls on your behalf. Let's chat for a few minutes to create a custom message for one of your friends or family members. Before we begin, what is your birthday? Only big kids can send calls!","MM/DD/YYYY"],
 ["Ho, ho, ho! Great! Who would you like Santa to call today? Type their first name below!","Recipient's first name"],
@@ -33,28 +34,33 @@ function playCall(btn){
 if(loading)return;
 if(!au){
 loading=true;
-btn.textContent="Calling Santa!";
+btn.textContent="Calling Santa...";
 fetch(WORKER_URL,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({text:finalMsg})
 }).then(function(r){
-if(!r.ok)throw new Error("Worker error: "+r.status);
-return r.text();
+return r.text().then(function(t){
+if(!r.ok)throw new Error("Worker "+r.status+": "+t);
+return t;
+});
 }).then(function(streamText){
-var dataLine=streamText.split("\n").find(function(line){return line.startsWith("data: ");});
-if(!dataLine)throw new Error("No audio returned");
+var lines=streamText.split("\n");
+var dataLine=lines.reverse().find(function(line){return line.startsWith("data: ");});
+if(!dataLine)throw new Error("Unexpected response: "+streamText);
 var parsed=JSON.parse(dataLine.replace("data: ",""));
-var audioUrl=parsed[0].url;
+var item=Array.isArray(parsed)?parsed[0]:parsed;
+var audioUrl=(item&&item.url)?item.url:(item&&item.path?SPACE_HOST+"/gradio_api/file="+item.path:null);
+if(!audioUrl)throw new Error("No audio URL in: "+dataLine);
 loading=false;
 au=new Audio(audioUrl);
 au.onended=function(){btn.textContent="Call Santa"};
 au.play();
 btn.textContent="Pause Call";
 }).catch(function(err){
-console.error(err);
+console.error("Santa TTS Error:",err);
 loading=false;
-btn.textContent="Call Santa";
+btn.textContent="Retry Call";
 });
 return;
 }
