@@ -14,7 +14,8 @@ input{flex:1;border:none;outline:none;font-size:16px;color:#37474f}
 </style></head><body><div class="screen"><div id="feed" class="feed"></div><form id="f" class="bar"><div class="box"><input id="inp" placeholder="MM/DD/YYYY" autocomplete="off"></div><button class="btn">Send</button></form></div><script>
 function ping(m){try{window.parent.postMessage(m,"*")}catch(e){}}
 function ts(){return new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
-var feed=document.getElementById("feed"),inp=document.getElementById("inp"),step=0,a={},au=null,loading=false;
+var feed=document.getElementById("feed"),inp=document.getElementById("inp"),step=0,a={},au=null,loading=false,finalMsg="";
+var WORKER_URL="https://" + "santa-tts-proxy.alan-amir81.workers.dev";
 var Q=[
 ["Hello! Every holiday season I make personal phone calls and this year I can send calls on your behalf. Let's chat for a few minutes to create a custom message for one of your friends or family members. Before we begin, what is your birthday? Only big kids can send calls!","MM/DD/YYYY"],
 ["Ho, ho, ho! Great! Who would you like Santa to call today? Type their first name below!","Recipient's first name"],
@@ -33,14 +34,25 @@ if(loading)return;
 if(!au){
 loading=true;
 btn.textContent="Calling Santa!";
-var url="/api/santa-call?name="+encodeURIComponent(a[1])+"&who="+encodeURIComponent(a[2])+"&treat="+encodeURIComponent(a[3]);
-fetch(url).then(function(r){return r.blob()}).then(function(blob){
+fetch(WORKER_URL,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({text:finalMsg})
+}).then(function(r){
+if(!r.ok)throw new Error("Worker error: "+r.status);
+return r.text();
+}).then(function(streamText){
+var dataLine=streamText.split("\n").find(function(line){return line.startsWith("data: ");});
+if(!dataLine)throw new Error("No audio returned");
+var parsed=JSON.parse(dataLine.replace("data: ",""));
+var audioUrl=parsed[0].url;
 loading=false;
-au=new Audio(URL.createObjectURL(blob));
+au=new Audio(audioUrl);
 au.onended=function(){btn.textContent="Call Santa"};
 au.play();
 btn.textContent="Pause Call";
-}).catch(function(){
+}).catch(function(err){
+console.error(err);
 loading=false;
 btn.textContent="Call Santa";
 });
@@ -49,8 +61,8 @@ return;
 if(au.paused){au.play();btn.textContent="Pause Call";}else{au.pause();btn.textContent="Call Santa";}
 }
 function finish(){
-var msg="Ho, ho, ho! Hello, "+a[1]+"! This is Santa Claus! I just spoke with "+a[2]+", who told me you have been very good this year! So don't forget to leave me some "+a[3]+", and be sure to go to bed early so I can bring you a surprise! What... no peeking! All right! Santa has to go pack up the sleigh with presents, and comb my beard. Merry Christmas!";
-add("Santa Claus",msg,true,function(){
+finalMsg="Ho, ho, ho! Hello, "+a[1]+"! This is Santa Claus! I just spoke with "+a[2]+", who told me you have been very good this year! So don't forget to leave me some "+a[3]+", and be sure to go to bed early so I can bring you a surprise! What... no peeking! All right! Santa has to go pack up the sleigh with presents, and comb my beard. Merry Christmas!";
+add("Santa Claus",finalMsg,true,function(){
 var b=document.createElement("button");b.className="pill";b.textContent="Call Santa";b.onclick=function(){playCall(b)};
 feed.lastChild.querySelector(".bd").appendChild(b);feed.scrollTop=feed.scrollHeight;
 });
