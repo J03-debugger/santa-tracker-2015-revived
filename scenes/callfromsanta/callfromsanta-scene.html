@@ -1,238 +1,33 @@
-<script src="../../github-pages-shim.js"></script>
-<!--
-Copyright 2015 Google Inc. All rights reserved.
-
-Licensed under the Apache License, Version 2.0 (the "License"); you may not use
-this file except in compliance with the License. You may obtain a copy of the
-License at
-
-      http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software distributed
-under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-CONDITIONS OF ANY KIND, either express or implied. See the License for the
-specific language governing permissions and limitations under the License.
--->
-<link rel="import" href="../scene-behavior.html">
-
-<script src="callfromsanta-scene.min.js?v=16"></script>
-<script src="../shared/js/css_animation_helper.js"></script>
-
-<!-- TODO(samthor): Upgrade styling for Polymer 1+ (#1165) -->
-<link rel="stylesheet" href="callfromsanta-scene.css?v=17" />
-
-<!--
-Call from Santa scene. No i18n.
--->
-<dom-module id="callfromsanta-scene">
-<template>
-  <div id="module-callfromsanta">
-    <div class="scene">
-      <div class="snow"></div>
-      <div class="mountains"></div>
-      <div class="computer-shadow"></div>
-      <div class="forest">
-        <div class="tree1"></div>
-        <div class="tree2"></div>
-        <div class="tree3"></div>
-        <div class="tree4"></div>
-        <div class="tree5"></div>
-        <div class="tree6"></div>
-        <div class="tree7"></div>
-        <div class="tree9"></div>
-        <div class="tree8"></div>
-        <div class="tree10"></div>
-      </div>
-      <div class="sky">
-        <div class="sun"></div>
-        <div class="cloud cloud1 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud2 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud3 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud4 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud5 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud6 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud7 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="cloud cloud8 js-resize-animation"><div class="cloud-inner"></div></div>
-        <div class="blimp"><div class="blimp-inner"></div></div>
-      </div>
-
-      <div class="computer">
-        <div class="bg"></div>
-        <div class="antenna">
-          <div class="signal first"></div>
-          <div class="signal second"></div>
-          <div class="signal third"></div>
-        </div>
-
-        <div class="screen"><div id="cfs-direct" style="position:absolute;inset:0;z-index:99;display:flex;flex-direction:column;background:#56a947;font-family:Roboto,Arial,sans-serif;pointer-events:auto"><div id="cfs-feed" style="flex:1;padding:18px 24px;overflow-y:auto"></div><form id="cfs-f" style="height:64px;background:#fdd835;padding:10px 12px;display:flex;gap:10px;flex-shrink:0;margin:0"><div style="flex:1;background:#fff;border-radius:2px;display:flex;align-items:center;padding:0 14px"><input id="cfs-inp" placeholder="MM/DD/YYYY" autocomplete="off" style="flex:1;border:none;outline:none;font-size:16px;color:#37474f"></div><button style="width:100px;border:none;border-radius:2px;background:#4285f4;color:#fff;font-size:16px;font-weight:500;cursor:pointer">Send</button></form></div>
-        </div>
-        <div class="foot left"></div>
-        <div class="foot right"></div>
-      </div>
-    </div>
-
-    <div class="gui">
-      <div class="board board--scene">
-        <div class="logo"></div>
-        <div class="actions" hidden>
-          <button type="button" class="restart"></button>
-          <button type="button" class="pause"></button>
-        </div>
-      </div>
-    </div>
-    <iframe id="santa-iframe" src="scenes/callfromsanta/offline-call.html?v=13" width="100%" height="100%" frameBorder="0"
-        sandbox="allow-scripts allow-forms allow-popups allow-same-origin"></iframe>
-  </div>
-</template>
-<script>
-  Polymer({
-    is: 'callfromsanta-scene',
-    behaviors: [window.SantaSceneBehavior],
-
-    onPreload: function() {
-      this.preloadSounds('callfromsanta_load_sounds', 30);
-      this.preloadImages([
-        'img/logo.svg',
-        'img/sprite.png'
-      ]);
-    },
-
-    onShow: function() {
-      this.fire('sound-ambient', 'callfromsanta_start');
-      var self=this,feed=self.querySelector("#cfs-feed"),inp=self.querySelector("#cfs-inp"),frm=self.querySelector("#cfs-f"),step=0,a={},playing=false,ctx=null,masterBuf=null,activeSrc=null,stopFlag=false;
-      if(feed&&!feed.dataset.init){feed.dataset.init="1";
-        var Q=[
-          ["Hello! Every holiday season I make personal phone calls and this year I can send calls on your behalf. Let's chat for a few minutes to create a custom message for one of your friends or family members. Before we begin, what is your birthday? Only big kids can send calls!","MM/DD/YYYY"],
-          ["Ho, ho, ho! Great! Who would you like Santa to call today? Type their first name below!","Recipient's first name"],
-          ["What is your name, or how do you know them (like 'your classmate Phillip')?","e.g. your friend Alex"],
-          ["And what treat should they leave out for Santa and the reindeer on Christmas Eve?","e.g. cookies and milk"]
-        ];
-        function ts(){return new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
-        function add(who,txt,isS,cb){
-          var r=document.createElement("div");r.style.cssText="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.25);color:#fff";
-          r.innerHTML="<div style='width:40px;height:40px;border-radius:3px;flex-shrink:0;background:"+(isS?"#fdd835 url(elements/calendar/img/santa-icon.svg) center/32px no-repeat":"#fdd835;color:#37474f;font-weight:700;display:flex;align-items:center;justify-content:center")+"'>"+(isS?"":"Y")+"</div><div style='flex:1'><div style='display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px'><span>"+who+"</span><span>"+ts()+"</span></div><div class='tx' style='font-size:15px;line-height:1.45'></div></div>";
-          feed.appendChild(r);var tx=r.querySelector(".tx");
-          if(!isS){tx.textContent=txt;feed.scrollTop=feed.scrollHeight;if(cb)cb();return}
-          var i=0,t=setInterval(function(){i+=2;tx.textContent=txt.slice(0,i);feed.scrollTop=feed.scrollHeight;if(i>=txt.length){clearInterval(t);if(cb)cb()}},18)
-        }
-        function stopAudio(){stopFlag=true;playing=false;if(activeSrc){try{activeSrc.stop()}catch(e){}activeSrc=null}}
-        function resetChat(){stopAudio();feed.innerHTML="";step=0;a={};inp.value="";inp.placeholder=Q[0][1];add("Santa Claus",Q[0][0],true)}
-        async function getMaster(){
-          if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
-          if(ctx.state==="suspended")await ctx.resume();
-          if(!masterBuf){var r=await fetch("audio/google_santa_master.mp3");masterBuf=await ctx.decodeAudioData(await r.arrayBuffer())}
-          return masterBuf;
-        }
         async function fetchTTS(txt){
-          var r=await fetch("/api/santa-tts?text="+encodeURIComponent(txt));
-          return await ctx.decodeAudioData(await r.arrayBuffer());
-        }
-        function playBuf(buf,off,dur){
-          return new Promise(function(res){
-            if(stopFlag)return res();
-            var s=ctx.createBufferSource();s.buffer=buf;if(off==null){s.detune.value=-110;var f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=3400;s.connect(f);f.connect(ctx.destination)}else{s.connect(ctx.destination)}activeSrc=s;
-            s.onended=res;
-            if(off!=null&&dur!=null)s.start(0,off,dur);else s.start(0);
-          });
-        }
-               async function playSplicedCall(btn){
-          if(playing){stopAudio();btn.textContent="Call Santa";return}
-          stopFlag=false;playing=true;btn.textContent="Calling Santa...";
           var WORKER_URL="https://"+["santa-tts-proxy","alan-amir81","workers","dev"].join(".");
           var SPACE_HOST="https://"+["qwen-qwen3-tts","hf","space"].join(".");
-          var msg="Ho, ho, ho! Hello, "+a[1]+"! This is Santa Claus! I just spoke with "+a[2]+", who told me you have been very good this year! So don't forget to leave me some "+a[3]+", and be sure to go to bed early so I can bring you a surprise! What... no peeking! All right! Santa has to go pack up the sleigh with presents, and comb my beard. Merry Christmas!";
+          var r=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:txt})});
+          var streamText=await r.text();
+          if(!r.ok)throw new Error("Worker "+r.status+": "+streamText);
+          var dataLine=streamText.split("\n").reverse().find(function(l){return l.startsWith("data: ");});
+          if(!dataLine)throw new Error("Unexpected response: "+streamText);
+          var parsed=JSON.parse(dataLine.replace("data: ",""));
+          var item=Array.isArray(parsed)?parsed[0]:parsed;
+          var audioUrl=(item&&item.url)?item.url:(item&&item.path?SPACE_HOST+"/gradio_api/file="+item.path:null);
+          if(!audioUrl)throw new Error("No audio URL in: "+dataLine);
+          var audioRes=await fetch(audioUrl);
+          return await ctx.decodeAudioData(await audioRes.arrayBuffer());
+        }
+        async function playSplicedCall(btn){
+          if(playing){stopAudio();btn.textContent="Call Santa";return}
+          stopFlag=false;playing=true;btn.textContent="Calling Santa...";
+          var restMsg="Hello, "+a[1]+"! This is Santa Claus! I just spoke with "+a[2]+", who told me you have been very good this year! So don't forget to leave me some "+a[3]+", and be sure to go to bed early so I can bring you a surprise! But... no peeking! All right! Santa has to go pack up the sleigh with presents, and comb my beard. Merry Christmas!";
           try{
-            var r=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:msg})});
-            var streamText=await r.text();
-            if(!r.ok)throw new Error("Worker "+r.status+": "+streamText);
-            var dataLine=streamText.split("\n").reverse().find(function(l){return l.startsWith("data: ");});
-            if(!dataLine)throw new Error("Unexpected response: "+streamText);
-            var parsed=JSON.parse(dataLine.replace("data: ",""));
-            var item=Array.isArray(parsed)?parsed[0]:parsed;
-            var audioUrl=(item&&item.url)?item.url:(item&&item.path?SPACE_HOST+"/gradio_api/file="+item.path:null);
-            if(!audioUrl)throw new Error("No audio URL in: "+dataLine);
+            var results=await Promise.all([getMaster(),fetchTTS(restMsg)]);
+            var mBuf=results[0],tBuf=results[1];
             if(stopFlag)return;
-            var au=new Audio(audioUrl);
-            activeSrc={stop:function(){au.pause();au.currentTime=0}};
-            au.onplaying=function(){btn.textContent="Stop Santa's Call"};
-            au.onended=function(){playing=false;btn.textContent="Call Santa"};
-            await au.play();
+            btn.textContent="Stop Santa's Call";
+            await playBuf(mBuf,0,2.2);
+            if(!stopFlag)await playBuf(tBuf);
+            playing=false;btn.textContent="Call Santa";
           }catch(err){
             console.error("Santa TTS Error:",err);
             playing=false;
             btn.textContent="Retry Call";
           }
         }
-
-        function checkBirthday(str){
-          var clean=str.trim().replace(/(\d+)(st|nd|rd|th)\b/gi,"$1");
-          var m=clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-          var d;
-          if(m){
-            var mo=parseInt(m[1],10),dy=parseInt(m[2],10),yr=parseInt(m[3],10);
-            d=new Date(yr,mo-1,dy);
-            if(d.getFullYear()!==yr||d.getMonth()!==mo-1||d.getDate()!==dy)return "invalid";
-          }else{
-            d=new Date(clean);
-            if(isNaN(d.getTime())||!/\b\d{4}\b/.test(clean))return "invalid";
-          }
-          var now=new Date();
-          if(d>now||d.getFullYear()<1900)return "invalid";
-          var age=now.getFullYear()-d.getFullYear();
-          var md=now.getMonth()-d.getMonth();
-          if(md<0||(md===0&&now.getDate()<d.getDate()))age--;
-          return age>=7?"ok":"young";
-        }
-        frm.onsubmit=function(e){
-          e.preventDefault();var v=inp.value.trim();if(!v)return;
-          if(v.toLowerCase()==="restart"){resetChat();return}
-          inp.value="";
-          if(step===0){
-            var status=checkBirthday(v);
-            add("You",v,false,function(){
-              if(status==="invalid"){
-                setTimeout(function(){add("Santa Claus","Ho, ho, ho! Hmm, my North Pole calendar didn't quite understand that date. Please enter your birthday as MM/DD/YYYY!",true)},300);
-              }else if(status==="young"){
-                setTimeout(function(){add("Santa Claus","Ho, ho, ho! Sorry, little one—only big kids (7 and older) can send custom Santa calls! Have a parent or older sibling enter their birthday as MM/DD/YYYY.",true)},300);
-              }else{
-                a[step]=v;step++;
-                inp.placeholder=Q[step][1];
-                setTimeout(function(){add("Santa Claus",Q[step][0],true)},300);
-              }
-            });
-            return;
-          }
-          a[step]=v;
-          add("You",v,false,function(){
-            step++;
-            if(step<Q.length){inp.placeholder=Q[step][1];setTimeout(function(){add("Santa Claus",Q[step][0],true)},300)}
-            else{
-              inp.placeholder="Call ready!";
-              var msg="Ho, ho, ho! Hello, "+a[1]+"! This is Santa Claus! I just spoke with "+a[2]+", who told me you have been very good this year! So don't forget to leave me some "+a[3]+", and be sure to go to bed early so I can bring you a surprise! What... no peeking! All right! Santa has to go pack up the sleigh with presents, and comb my beard. Merry Christmas!";
-              add("Santa Claus",msg,true,function(){
-                var bar=document.createElement("div");bar.style.cssText="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap";
-                var b=document.createElement("button");b.type="button";b.style.cssText="background:#4285f4;color:#fff;border:none;border-radius:2px;padding:8px 18px;font-size:14px;font-weight:500;cursor:pointer";b.textContent="Call Santa";b.onclick=function(){playSplicedCall(b)};
-                bar.appendChild(b);
-                feed.lastChild.children[1].appendChild(bar);feed.scrollTop=feed.scrollHeight;
-              })
-            }
-          })
-        };
-        add("Santa Claus",Q[0][0],true);
-      }
-      this.fire('sound-ambient', 'music_start_scene');
-      this.animationHelper = new CSSAnimationHelper(div);
-      this.scene = new scenes.callfromsanta.Scene(div);
-      this.scene.init();
-    },
-
-    onHide: function() {
-      this.scene.destroy();
-      this.scene = null;
-      this.animationHelper.destroy();
-      this.animationHelper = null;
-      this.fire('sound-ambient', 'callfromsanta_end');
-    }
-  });
-</script>
-</dom-module>
