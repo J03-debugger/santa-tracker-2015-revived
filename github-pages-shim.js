@@ -199,6 +199,48 @@
   gf.href = "https://googleapis.com|Roboto+Slab:400,700|Lobster";
   (document.head || document.documentElement).appendChild(gf);
 
+    // Add toggle button in ShareOverlay to switch between official Google Santa Tracker link and Revival link
+  setInterval(function() {
+    var overlays = [];
+    function collect(root) {
+      root.querySelectorAll(".shareOverlay.is-visible").forEach(function(el) { overlays.push(el); });
+      root.querySelectorAll("*").forEach(function(n) { if (n.shadowRoot) collect(n.shadowRoot); });
+    }
+    collect(document);
+    overlays.forEach(function(ov) {
+      var inp = ov.querySelector(".shareOverlay-url");
+      var btns = ov.querySelector(".shareButtons");
+      if (!inp || !btns || ov.querySelector(".revival-url-toggle")) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "revival-url-toggle";
+      btn.style.cssText = "display:block;margin:8px auto 10px;padding:6px 14px;border:none;border-radius:16px;background:#2980b9;color:#fff;font-family:Roboto,sans-serif;font-size:13px;font-weight:500;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.2)";
+      var googleBase = "https://google.com";
+      var revivalBase = "https://github.io";
+      function syncLabel() {
+        var isGoogle = inp.value.indexOf(googleBase) === 0;
+        btn.textContent = isGoogle ? "Use Revival Link" : "Use Google Link";
+      }
+      syncLabel();
+      btn.addEventListener("click", function(e) {
+        e.preventDefault(); e.stopPropagation();
+        var isGoogle = inp.value.indexOf(googleBase) === 0;
+        var nextUrl = isGoogle ? inp.value.replace(googleBase, revivalBase) : inp.value.replace(revivalBase, googleBase);
+        inp.value = nextUrl;
+        inp.select();
+        var enc = encodeURIComponent(nextUrl);
+        var gp = ov.querySelector("a.shareButtons-google");
+        var fb = ov.querySelector("a.shareButtons-facebook");
+        var tw = ov.querySelector("a.shareButtons-twitter");
+        if (gp) gp.href = "https://google.com" + enc;
+        if (fb) fb.href = "https://facebook.com[url]=" + enc;
+        if (tw) tw.href = "https://twitter.com" + enc;
+        syncLabel();
+      });
+      btns.parentNode.insertBefore(btn, btns);
+    });
+  }, 400);
+
   // Redirect any /santadive/ click or link straight to santadive.html
   document.addEventListener("click", function(e) {
     var a = e.target.closest ? e.target.closest("a") : null;
