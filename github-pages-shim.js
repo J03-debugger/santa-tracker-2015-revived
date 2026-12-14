@@ -313,9 +313,26 @@
     var anchor = parseFloat(localStorage.getItem("santa_trip_anchor"));
     var simNow = Date.now() - anchor;
     if (isNaN(anchor) || simNow < (firstDep - 60000) || simNow >= (lastArr - 5000)) {
-      localStorage.setItem("santa_trip_anchor", String(Date.now() - (firstDep - 45000)));
+      anchor = Date.now() - (firstDep - 45000);
+      localStorage.setItem("santa_trip_anchor", String(anchor));
     }
+    var origToLocaleTimeString = Date.prototype.toLocaleTimeString;
+    Date.prototype.toLocaleTimeString = function() {
+      var t = this.getTime();
+      if (t >= (firstDep - 86400000) && t <= (lastArr + 86400000)) {
+        var curAnchor = parseFloat(localStorage.getItem("santa_trip_anchor")) || anchor;
+        return origToLocaleTimeString.apply(new Date(t + curAnchor), arguments);
+      }
+      return origToLocaleTimeString.apply(this, arguments);
+    };
   })();
+
+  // Tesla infotainment browser optimization: reduce heavy GPU animations
+  if (/Tesla|QtCarBrowser/i.test(navigator.userAgent)) {
+    var teslaStyle = document.createElement("style");
+    teslaStyle.textContent = "* { animation-duration: 0.01ms !important; transition-duration: 0.05s !important; } .snow, .clouds { display: none !important; }";
+    (document.head || document.documentElement).appendChild(teslaStyle);
+  }
 
   // Right-click G+ (#gplus) to unlock all houses/games on the village map
   document.addEventListener("contextmenu", function(e) {

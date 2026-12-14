@@ -133,7 +133,7 @@ WorldView.prototype.setupMap = function() {
     maxZoom: this.maxZoom_,
     'noPerTile': true,
     disableDefaultUI: true,
-    backgroundColor: '#69d5d0',
+    backgroundColor: '#84d4cf',
     // It's important that we have map styles -- this prevents a call to
     // staticmap.
     styles: mapstyles.styles
