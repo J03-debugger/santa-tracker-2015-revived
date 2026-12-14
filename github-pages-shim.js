@@ -327,6 +327,23 @@
     };
   })();
 
+    // Auto-start tracker trip from North Pole (0 gifts) when #tracker opens instead of freezing at Honolulu
+  (function autoStartTracker() {
+    var started = false;
+    setInterval(function() {
+      var isTracker = (window.location.hash || "").indexOf("tracker") !== -1;
+      if (!isTracker) { started = false; return; }
+      if (started || !window.santaApp) return;
+      for (var k in window.santaApp) {
+        if (window.santaApp[k] && typeof window.santaApp[k].restartTrip === "function") {
+          started = true;
+          window.santaApp[k].restartTrip();
+          break;
+        }
+      }
+    }, 500);
+  })();
+
   // Tesla infotainment browser optimization: reduce heavy GPU animations
   if (/Tesla|QtCarBrowser/i.test(navigator.userAgent)) {
     var teslaStyle = document.createElement("style");
