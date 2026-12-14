@@ -57,7 +57,7 @@ app.shared.ShareOverlay.prototype.show = function(url, shorten) {
   }
 
   // Shorten url
-  if (false) {
+  if (shorten) {
     this.shorten_(url, function(shortened) {
       this.show(shortened, false);
     }.bind(this));
