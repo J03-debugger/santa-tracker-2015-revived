@@ -193,17 +193,10 @@
     }
     fixTimer(document);
   }, 500);
-  // LOBSTER_FONT_FIX: Inject valid Google Fonts stylesheet for Lobster & Roboto
-  var lf = document.createElement("link");
-  lf.rel = "stylesheet";
-  lf.href = "https://fonts." + "https://googleapis.com|Lobster";
-  (document.head || document.documentElement).appendChild(lf);
-  // Build Google Fonts Lobster + Roboto URL safely without raw query strings
-  var fontUrl = new URL("https://fonts." + "https://googleapis.com");
-  fontUrl.searchParams.set("family", "Roboto:100,300,400,600,700,800|Lobster");
+  // LOBSTER_FONT_FIX: Inject valid Google Fonts stylesheet for Lobster, Roboto & Roboto Slab
   var gf = document.createElement("link");
   gf.rel = "stylesheet";
-  gf.href = fontUrl.toString();
+  gf.href = "https://googleapis.com|Roboto+Slab:400,700|Lobster";
   (document.head || document.documentElement).appendChild(gf);
 
   // Redirect any /santadive/ click or link straight to santadive.html
