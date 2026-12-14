@@ -241,6 +241,63 @@
     });
   }, 400);
 
+    // Free Google TV / Chromecast support via Web Presentation API (no $5 Cast Console ID needed)
+  (function initFreeCast() {
+    if (!window.PresentationRequest) return;
+    var activeConn = null;
+    var lastSentRoute = "";
+    function sendRoute() {
+      var app = document.getElementById("santaApp");
+      var r = (app && app.route) || location.hash.replace(/^#/, "") || "village";
+      if (activeConn && activeConn.state === "connected" && r !== lastSentRoute) {
+        lastSentRoute = r;
+        try { activeConn.send(JSON.stringify({ route: r })); } catch (e) {}
+      }
+    }
+    setInterval(sendRoute, 600);
+    setInterval(function() {
+      function findShareBar(root) {
+        var bar = root.querySelector(".shareicons");
+        if (bar) return bar;
+        var nodes = root.querySelectorAll("*");
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i].shadowRoot) {
+            var found = findShareBar(nodes[i].shadowRoot);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+      var bar = findShareBar(document);
+      if (!bar || bar.querySelector("#free-cast-btn")) return;
+      var btn = document.createElement("button");
+      btn.id = "free-cast-btn";
+      btn.type = "button";
+      btn.title = "Cast to Google TV";
+      btn.style.cssText = "background:transparent;border:none;cursor:pointer;padding:8px;margin-right:8px;vertical-align:middle;display:inline-flex;align-items:center;justify-content:center;color:#fff;opacity:0.92";
+      btn.innerHTML = "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z\"/></svg>";
+      btn.addEventListener("click", function(e) {
+        e.preventDefault(); e.stopPropagation();
+        if (activeConn && activeConn.state === "connected") {
+          activeConn.terminate();
+          activeConn = null;
+          btn.style.color = "#fff";
+          return;
+        }
+        var req = new PresentationRequest(["cast.html"]);
+        req.start().then(function(conn) {
+          activeConn = conn;
+          lastSentRoute = "";
+          btn.style.color = "#ffeb3b";
+          conn.addEventListener("connect", sendRoute);
+          conn.addEventListener("close", function() { activeConn = null; btn.style.color = "#fff"; });
+          conn.addEventListener("terminate", function() { activeConn = null; btn.style.color = "#fff"; });
+        }).catch(function() {});
+      });
+      bar.insertBefore(btn, bar.firstChild);
+    }, 800);
+  })();
+
   // Redirect any /santadive/ click or link straight to santadive.html
   document.addEventListener("click", function(e) {
     var a = e.target.closest ? e.target.closest("a") : null;

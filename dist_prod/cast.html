@@ -16,7 +16,7 @@ specific language governing permissions and limitations under the License.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <base href="/v202612061910/">
+  <base href="">
 
   <title>Google Santa Tracker</title>
 
@@ -66,17 +66,37 @@ specific language governing permissions and limitations under the License.
   var config = new cast.receiver.CastReceiverManager.Config();
   config.statusText = 'Google Santa Tracker...';  // subtle loading hint
   config.maxInactivity = 60;  // seconds
-  crm.start(config);
+  try { crm.start(config); } catch (e) {}
+  // Support free Web Presentation API (PresentationRequest) on Google TV / Chromecast
+  if (navigator.presentation && navigator.presentation.receiver) {
+    navigator.presentation.receiver.connectionList.then(function(list) {
+      function bindConn(conn) {
+        conn.addEventListener("message", function(ev) {
+          try {
+            var msg = JSON.parse(ev.data);
+            var app = document.getElementById("santaApp");
+            if (app && msg.route) {
+              app.route = msg.route;
+            }
+          } catch (e) {}
+        });
+      }
+      list.connections.forEach(bindConn);
+      list.addEventListener("connectionavailable", function(ev) { bindConn(ev.connection); });
+    });
+  }
+
 }());
   </script>
 
   <script>
-    
+    window.DEV = true; // NOTE: replaced by string - do not change formatting.
   </script>
   <!-- NOTE: Cast doesn't include webcomponents, as a modern Chrome is assumed -->
   <link rel="import" href="elements/elements_en.html" />
+<style>.gm-err-container, .gm-style-moc, .dismissButton { display: none !important; }</style>
 </head>
-<body data-version="v202612061910" unresolved>
+<body data-version="" unresolved>
 
 <santa-app id="santaApp"></santa-app>
 

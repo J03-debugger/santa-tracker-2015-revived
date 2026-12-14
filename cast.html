@@ -66,7 +66,26 @@ specific language governing permissions and limitations under the License.
   var config = new cast.receiver.CastReceiverManager.Config();
   config.statusText = 'Google Santa Tracker...';  // subtle loading hint
   config.maxInactivity = 60;  // seconds
-  crm.start(config);
+  try { crm.start(config); } catch (e) {}
+  // Support free Web Presentation API (PresentationRequest) on Google TV / Chromecast
+  if (navigator.presentation && navigator.presentation.receiver) {
+    navigator.presentation.receiver.connectionList.then(function(list) {
+      function bindConn(conn) {
+        conn.addEventListener("message", function(ev) {
+          try {
+            var msg = JSON.parse(ev.data);
+            var app = document.getElementById("santaApp");
+            if (app && msg.route) {
+              app.route = msg.route;
+            }
+          } catch (e) {}
+        });
+      }
+      list.connections.forEach(bindConn);
+      list.addEventListener("connectionavailable", function(ev) { bindConn(ev.connection); });
+    });
+  }
+
 }());
   </script>
 
